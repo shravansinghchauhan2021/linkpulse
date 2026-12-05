@@ -1,0 +1,26 @@
+# Render Blueprint: one Docker web service. MySQL-compatible database (TiDB Cloud) and Redis (Upstash)
+# are external, so their connection details are entered in the Render dashboard (sync: false = secret).
+services:
+  - type: web
+    name: linkpulse
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: SPRING_DATA_REDIS_URL
+        sync: false
+      - key: BASE_URL
+        sync: false
+      - key: TRUST_FORWARDED_HEADERS
+        value: "true"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:+UseSerialGC -Xss512k"

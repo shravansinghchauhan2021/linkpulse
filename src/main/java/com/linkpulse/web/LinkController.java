@@ -6,6 +6,7 @@ import com.linkpulse.web.dto.CreateLinkRequest;
 import com.linkpulse.web.dto.LinkResponse;
 import com.linkpulse.web.dto.StatsResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,10 @@ public class LinkController {
 
     @Operation(summary = "Create a short link",
             description = "Optionally give a custom alias and an expiry in days. Returns 409 if the alias is taken.")
+    @ApiResponse(responseCode = "201", description = "Short link created")
+    @ApiResponse(responseCode = "400", description = "Invalid URL or alias")
+    @ApiResponse(responseCode = "409", description = "Alias already taken")
+    @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
     @PostMapping
     public ResponseEntity<LinkResponse> create(@Valid @RequestBody CreateLinkRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(links.create(request));

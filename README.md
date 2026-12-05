@@ -43,5 +43,17 @@ node load.js --url http://localhost:8080 --duration 15 --concurrency 50
 ```
 Set `REDIRECT_RATE_CAPACITY` and `REDIRECT_RATE_REFILL` high first, otherwise the rate limiter will (correctly) answer 429. Run with `CACHE_ENABLED=false` to measure the effect of the Redis cache.
 
+## Load test results
+Single laptop, load generator + app + MySQL 8.4 + Redis 7 all on the same machine (Docker), 50 concurrent connections, 15 s, redirect endpoint. Rate limits raised for the test.
+
+| | Cache OFF (MySQL on every redirect) | Cache ON (Redis) | Change |
+|---|---|---|---|
+| Server-side average | 4.05 ms | 1.24 ms | -69% |
+| Server-side p50 | 2.64 ms | 0.76 ms | -71% |
+| Server-side p95 | 10.86 ms | 2.19 ms | -80% |
+| Throughput | 2,100 req/s | 2,197 req/s | about the same (load generator was the limit) |
+
+Server-side time is read from the `Server-Timing` response header, so network time is excluded. Test coverage: 89% of instructions / 86% of lines (JaCoCo).
+
 ## Configuration (environment variables)
 `DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `BASE_URL`, `CACHE_ENABLED`, `TRUST_FORWARDED_HEADERS`, `API_RATE_CAPACITY`, `API_RATE_REFILL`, `REDIRECT_RATE_CAPACITY`, `REDIRECT_RATE_REFILL`.
