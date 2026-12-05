@@ -1,0 +1,47 @@
+# LinkPulse
+
+[![CI](https://github.com/shravansinghchauhan2021/linkpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/shravansinghchauhan2021/linkpulse/actions/workflows/ci.yml)
+
+A URL shortener backend built with **Java 21, Spring Boot 3, MySQL and Redis**: short links with custom aliases and expiry, Redis cache-aside redirects, a Redis token-bucket rate limiter, and asynchronous click analytics.
+
+## Features
+- `POST /api/v1/links` creates a short link (random Base62 code or custom alias, optional expiry)
+- `GET /{code}` redirects with HTTP 302 (404 unknown, 410 expired). Response headers `X-Cache` (HIT/MISS) and `Server-Timing` expose cache use and server time
+- `GET /api/v1/links/{code}/stats` returns total clicks, clicks per day (30 days) and top referrers
+- Per-IP **token-bucket rate limiting** in Redis (atomic Lua script), `429` + `Retry-After`
+- Click analytics saved on a **background thread pool** so redirects are never delayed
+- Redis outage never breaks the service: cache and limiter fail open, MySQL stays the source of truth
+- Schema managed by **Flyway** migrations, validation with Bean Validation, errors as RFC 7807 problem details
+- **OpenAPI / Swagger UI** at `/swagger-ui.html`, Postman collection in `postman/`
+
+## Architecture
+```
+client -> RateLimitFilter (Redis token bucket)
+       -> RedirectController -> LinkService -> Redis cache --miss--> MySQL
+                              -> ClickRecorder (@Async) -> MySQL click_events
+       -> LinkController     -> LinkService / StatsService -> MySQL
+```
+
+## Run locally
+Requires JDK 21 and Docker.
+```
+docker compose up -d mysql redis
+./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+```
+Open http://localhost:8080/swagger-ui.html
+
+## Tests
+```
+./mvnw verify                   # unit + integration tests (Testcontainers start real MySQL and Redis) + JaCoCo report
+```
+Coverage report: `target/site/jacoco/index.html`.
+
+## Load test
+```
+cd loadtest
+node load.js --url http://localhost:8080 --duration 15 --concurrency 50
+```
+Set `REDIRECT_RATE_CAPACITY` and `REDIRECT_RATE_REFILL` high first, otherwise the rate limiter will (correctly) answer 429. Run with `CACHE_ENABLED=false` to measure the effect of the Redis cache.
+
+## Configuration (environment variables)
+`DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `BASE_URL`, `CACHE_ENABLED`, `TRUST_FORWARDED_HEADERS`, `API_RATE_CAPACITY`, `API_RATE_REFILL`, `REDIRECT_RATE_CAPACITY`, `REDIRECT_RATE_REFILL`.

@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: linkpulse
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/linkpulse?serverTimezone=UTC&characterEncoding=utf8}
+    username: ${DB_USER:linkpulse}
+    password: ${DB_PASSWORD:linkpulse}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none        # the schema is owned by Flyway migrations, not Hibernate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+linkpulse:
+  base-url: ${BASE_URL:http://localhost:8080}
+  cache-ttl: 1h
+  cache-enabled: ${CACHE_ENABLED:true}
+  trust-forwarded-headers: ${TRUST_FORWARDED_HEADERS:false}
+  rate-limit:
+    api:
+      capacity: ${API_RATE_CAPACITY:60}
+      refill-per-second: ${API_RATE_REFILL:1}
+    redirect:
+      capacity: ${REDIRECT_RATE_CAPACITY:600}
+      refill-per-second: ${REDIRECT_RATE_REFILL:300}

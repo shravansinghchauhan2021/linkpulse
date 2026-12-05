@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Docker is preinstalled on GitHub runners, so Testcontainers can start real MySQL and Redis.
+      - name: Build, run all tests, create coverage report
+        run: mvn -B verify
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR>1 {im+=$4; ic+=$5; lm+=$8; lc+=$9} END {
+              printf "### Test coverage\n\n| Metric | Covered |\n|---|---|\n| Instructions | %.1f%% |\n| Lines | %.1f%% |\n", 100*ic/(im+ic), 100*lc/(lm+lc)
+            }' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report
+          path: target/site/jacoco
+
+  docker-image:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t linkpulse:ci .
