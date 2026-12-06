@@ -4,6 +4,12 @@
 
 A URL shortener backend built with **Java 21, Spring Boot 3, MySQL and Redis**: short links with custom aliases and expiry, Redis cache-aside redirects, a Redis token-bucket rate limiter, and asynchronous click analytics.
 
+## Live demo
+- API docs and playground: https://linkpulse-je0c.onrender.com (opens Swagger UI)
+- Runs on Render (free plan, Singapore) with TiDB Cloud (MySQL-compatible) and Upstash Redis. The free plan sleeps after 15 minutes without traffic, so the first request can take about a minute.
+- Try it: create a link with `POST /api/v1/links`, open the returned `shortUrl`, then read `GET /api/v1/links/{code}/stats`.
+- The load-test numbers below were measured locally (everything on one laptop), not on this deployment.
+
 ## Features
 - `POST /api/v1/links` creates a short link (random Base62 code or custom alias, optional expiry)
 - `GET /{code}` redirects with HTTP 302 (404 unknown, 410 expired). Response headers `X-Cache` (HIT/MISS) and `Server-Timing` expose cache use and server time

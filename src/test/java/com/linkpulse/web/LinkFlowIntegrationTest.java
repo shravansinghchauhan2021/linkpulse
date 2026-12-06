@@ -114,4 +114,11 @@ class LinkFlowIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.clicksByDay", hasSize(1)))
                 .andExpect(jsonPath("$.clicksByDay[0].clicks").value(4));
     }
+
+    @Test
+    void rootAddressRedirectsToSwaggerUi() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/swagger-ui.html")));
+    }
 }
